@@ -1,20 +1,25 @@
 # Builds the installer and publishes it as a GitHub release whenever a version tag (such as v1.2.0) is pushed.
+# Actions are pinned to exact commits, because the tags they are published under can be moved.
 name: Release
 
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  release:
+  # Runs the build tools and NuGet packages, so it can only read the repository.
+  build:
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -28,12 +33,39 @@ jobs:
       - name: Build the installer
         run: ./build.ps1
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: ProSlideShowSetup.msi
+          if-no-files-found: error
+          retention-days: 1
+
+  # Can write to the repository, so it runs nothing from the build.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+
+      # Lets anyone check that an installer came from this workflow:
+      # gh attestation verify ProSlideShowSetup.msi --repo jklutka/pro-slide-show
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ProSlideShowSetup.msi
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create $env:GITHUB_REF_NAME ProSlideShowSetup.msi `
-            --verify-tag `
-            --title "Pro Slide Show $($env:GITHUB_REF_NAME.TrimStart('v'))" `
-            --notes "Download and run **ProSlideShowSetup.msi** to install, or to upgrade an earlier version." `
+          gh release create "$GITHUB_REF_NAME" ProSlideShowSetup.msi \
+            --verify-tag \
+            --title "Pro Slide Show ${GITHUB_REF_NAME#v}" \
+            --notes "Download and run **ProSlideShowSetup.msi** to install, or to upgrade an earlier version." \
             --generate-notes
