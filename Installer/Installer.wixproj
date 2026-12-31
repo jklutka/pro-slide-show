@@ -1,0 +1,18 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <OutputName>ProSlideShowSetup</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>Version=$(Version)</DefineConstants>
+    <DebugType>none</DebugType>
+    <!-- These checks assume an all-users install; they don't apply to one that lives in the user's own profile.
+         ICE40 and ICE61 flag the deliberate upgrade settings in Package.wxs. -->
+    <SuppressIces>ICE38;ICE40;ICE61;ICE64;ICE91</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BindPath Include="..\SlideShow\bin\publish" BindName="App" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+</Project>
