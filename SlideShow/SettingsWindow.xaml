@@ -1,0 +1,42 @@
+<Window x:Class="SlideShow.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pro Slide Show" Icon="SlideShow.ico"
+        Width="500" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="24">
+
+        <Label Content="_Folder" Target="{Binding ElementName=FolderBox}" Padding="0,0,0,6" />
+        <DockPanel>
+            <Button x:Name="BrowseButton" DockPanel.Dock="Right" Margin="8,0,0,0"
+                    Content="_Browse..." Click="Browse_Click" />
+            <TextBox x:Name="FolderBox" AutomationProperties.Name="Folder" />
+        </DockPanel>
+
+        <Label Content="S_econds per image" Target="{Binding ElementName=SecondsBox}" Padding="0,0,0,6" Margin="0,18,0,0" />
+        <TextBox x:Name="SecondsBox" AutomationProperties.Name="Seconds per image"
+                 Width="100" HorizontalAlignment="Left" />
+
+        <TextBlock Text="Image size" Margin="0,18,0,4" />
+        <RadioButton x:Name="FitButton" GroupName="Size" Content="Fi_t: show the whole image, with borders" />
+        <RadioButton x:Name="ZoomButton" GroupName="Size" Content="_Zoom: fill the screen, cropping the edges" />
+
+        <CheckBox x:Name="MenuBox" Margin="0,18,0,0"
+                  Content="Show in File Explorer's _right-click menu" />
+        <TextBlock Text="On Windows 11, look under &quot;Show more options&quot;."
+                   Opacity="0.65" Margin="28,0,0,0" />
+
+        <TextBlock x:Name="ErrorText" Foreground="#E0443E" TextWrapping="Wrap" Margin="0,14,0,0"
+                   Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+
+        <DockPanel Margin="0,20,0,0" LastChildFill="False">
+            <TextBlock Text="Esc: exit   Space: pause   ← →: previous / next"
+                       Opacity="0.65" VerticalAlignment="Center" />
+            <Button x:Name="StartButton" DockPanel.Dock="Right" IsDefault="True"
+                    Content="_Start" MinWidth="90" Click="Start_Click" />
+        </DockPanel>
+
+        <TextBlock x:Name="AboutText" Opacity="0.65" FontSize="12" Margin="0,18,0,0" />
+
+    </StackPanel>
+</Window>

@@ -1,0 +1,39 @@
+# Builds the installer and publishes it as a GitHub release whenever a version tag (such as v1.2.0) is pushed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check that the tag matches the app's version
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "The tag is $env:GITHUB_REF_NAME, but Directory.Build.props says $version."
+          }
+
+      - name: Build the installer
+        run: ./build.ps1
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME ProSlideShowSetup.msi `
+            --verify-tag `
+            --title "Pro Slide Show $($env:GITHUB_REF_NAME.TrimStart('v'))" `
+            --notes "Download and run **ProSlideShowSetup.msi** to install, or to upgrade an earlier version." `
+            --generate-notes

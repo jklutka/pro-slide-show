@@ -1,0 +1,113 @@
+<?define ImageTypes = jpg;jpeg;jfif;png;bmp;gif;tif;tiff;webp;heic;heif;avif ?>
+
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- Installs for the current user only, so no administrator prompt is needed. -->
+  <Package Name="Pro Slide Show" Manufacturer="Justin Klutka" Version="$(Version)"
+           UpgradeCode="6f0c2b57-3d0e-4c7a-9a51-c2f4f1f6e8b3" Scope="perUser">
+
+    <!-- Every install replaces the copy already there, so there is only ever one. Never change the UpgradeCode
+         above: it is how Windows recognizes earlier versions. Removing the old version last keeps the user's settings. -->
+    <MajorUpgrade Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Pro Slide Show is already installed." />
+    <!-- Always overwrite the app's files, even when a rebuild has the same version number. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+    <!-- Upgrade in the folder the user originally chose. -->
+    <Property Id="INSTALLFOLDER">
+      <RegistrySearch Root="HKCU" Key="Software\SlideShow" Name="InstallFolder" Type="raw" />
+    </Property>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="..\SlideShow\SlideShow.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SlideShow" />
+      </Directory>
+      <Directory Id="SettingsFolder" Name="SlideShow" />
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <Files Directory="INSTALLFOLDER" Include="!(bindpath.App)**" />
+      <ComponentGroupRef Id="ShellIntegration" />
+    </Feature>
+
+    <ComponentGroup Id="ShellIntegration" Directory="INSTALLFOLDER">
+
+      <Component Id="StartMenu">
+        <RegistryValue Root="HKCU" Key="Software\SlideShow" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\SlideShow" Name="InstallFolder" Value="[INSTALLFOLDER]" />
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Pro Slide Show"
+                  Target="[INSTALLFOLDER]SlideShow.exe" Icon="AppIcon" />
+        <!-- The shortcut's name before version 1.2.0. -->
+        <RemoveFile Id="RemoveOldShortcut" Directory="ProgramMenuFolder" Name="Slide Show.lnk" On="install" />
+        <RemoveFile Id="RemoveSettings" Directory="SettingsFolder" Name="settings.json" On="uninstall" />
+        <RemoveFolder Id="RemoveSettingsFolder" Directory="SettingsFolder" On="uninstall" />
+      </Component>
+
+      <!-- The app's settings can hide the right-click entries (see SlideShow/ExplorerMenu.cs), which adds a value to them.
+           ForceDeleteOnUninstall clears that away too. -->
+
+      <!-- Right-clicking a folder. The "\." is explained in App.xaml.cs. -->
+      <Component Id="FolderMenu">
+        <RegistryKey Root="HKCU" Key="Software\Classes\Directory\shell\SlideShow" ForceDeleteOnUninstall="yes">
+          <RegistryValue Value="Start slide show" KeyPath="yes" />
+          <RegistryValue Name="Icon" Value="[INSTALLFOLDER]SlideShow.exe" />
+          <RegistryValue Name="MultiSelectModel" Value="Single" />
+          <RegistryValue Key="command" Value="&quot;[INSTALLFOLDER]SlideShow.exe&quot; &quot;%1\.&quot;" />
+        </RegistryKey>
+      </Component>
+
+      <!-- Right-clicking the empty space inside an open folder. -->
+      <Component Id="FolderBackgroundMenu">
+        <RegistryKey Root="HKCU" Key="Software\Classes\Directory\Background\shell\SlideShow" ForceDeleteOnUninstall="yes">
+          <RegistryValue Value="Start slide show" KeyPath="yes" />
+          <RegistryValue Name="Icon" Value="[INSTALLFOLDER]SlideShow.exe" />
+          <RegistryValue Key="command" Value="&quot;[INSTALLFOLDER]SlideShow.exe&quot; &quot;%V\.&quot;" />
+        </RegistryKey>
+      </Component>
+
+      <!-- What "Open with > Pro Slide Show" runs. -->
+      <Component Id="OpenWithHandler">
+        <RegistryKey Root="HKCU" Key="Software\Classes\SlideShow.Image">
+          <RegistryValue Value="Image" KeyPath="yes" />
+          <RegistryValue Key="Application" Name="ApplicationName" Value="Pro Slide Show" />
+          <RegistryValue Key="Application" Name="ApplicationIcon" Value="[INSTALLFOLDER]SlideShow.exe,0" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[INSTALLFOLDER]SlideShow.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
+      </Component>
+
+      <!-- Right-clicking an image: its own entry, plus a place in the "Open with" list.
+           Neither changes which app opens images by default. -->
+      <?foreach Type in $(ImageTypes) ?>
+        <Component Id="ImageMenu_$(Type)">
+          <RegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.$(Type)\shell\SlideShow" ForceDeleteOnUninstall="yes">
+            <RegistryValue Value="Start slide show from here" KeyPath="yes" />
+            <RegistryValue Name="Icon" Value="[INSTALLFOLDER]SlideShow.exe" />
+            <RegistryValue Name="MultiSelectModel" Value="Single" />
+            <RegistryValue Key="command" Value="&quot;[INSTALLFOLDER]SlideShow.exe&quot; &quot;%1&quot;" />
+          </RegistryKey>
+          <RegistryValue Root="HKCU" Key="Software\Classes\.$(Type)\OpenWithProgids" Name="SlideShow.Image" Value="" />
+        </Component>
+      <?endforeach?>
+
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!-- A short wizard: welcome, choose folder, install. There is no license page to show. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="99" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="99" />
+      <!-- An upgrade stays in the same folder, so it skips that page. -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="100" Condition="WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="100" Condition="WIX_UPGRADE_DETECTED" />
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="Open Pro Slide Show from the Start menu to choose your settings, or right-click a folder or image in File Explorer. On Windows 11, the entry is under &quot;Show more options&quot;." />
+
+  </Package>
+</Wix>
