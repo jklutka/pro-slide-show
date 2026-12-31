@@ -43,6 +43,6 @@ It creates `ProSlideShowSetup.msi` in the same folder.
 
 GitHub Actions then builds the installer and publishes it as the latest release.
 
-## Developer
+## Developer and license
 
-Justin Klutka
+Developed by Justin Klutka. Released under the [MIT License](LICENSE).
