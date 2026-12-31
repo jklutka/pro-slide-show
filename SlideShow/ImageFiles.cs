@@ -15,6 +15,10 @@ public static class ImageFiles
         ".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif",
     };
 
+    // The longest side an image is decoded to. In zoom mode a very long, thin image overflows the screen,
+    // so without a limit a small file could take gigabytes of memory.
+    private const double MaxSide = 16384;
+
     /// <summary>Lists the images directly inside a folder, in the same name order as File Explorer.</summary>
     public static List<string> Find(string folder)
     {
@@ -44,6 +48,7 @@ public static class ImageFiles
             var scale = zoom
                 ? Math.Max(screen.Width / width, screen.Height / height)
                 : Math.Min(screen.Width / width, screen.Height / height);
+            scale = Math.Min(scale, MaxSide / Math.Max(width, height));
 
             stream.Position = 0;
             var image = new BitmapImage();
@@ -51,7 +56,11 @@ public static class ImageFiles
             image.CacheOption = BitmapCacheOption.OnLoad;
             image.StreamSource = stream;
             if (scale < 1)
+            {
+                // Setting both stops the short side of an extremely thin image from rounding down to nothing.
                 image.DecodePixelWidth = Math.Max(1, (int)Math.Ceiling(frame.PixelWidth * scale));
+                image.DecodePixelHeight = Math.Max(1, (int)Math.Ceiling(frame.PixelHeight * scale));
+            }
             image.EndInit();
             image.Freeze();
 
