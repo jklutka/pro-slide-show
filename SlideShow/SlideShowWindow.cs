@@ -163,7 +163,9 @@ public sealed class SlideShowWindow : Window
             _index = index;
             var path = _files[index];
 
-            var image = await Task.Run(() => ImageFiles.Load(path, screen, _zoom));
+            // Holding down an arrow key queues loads faster than they finish, so skip any that are already out of date.
+            var image = await Task.Run(() =>
+                request == Volatile.Read(ref _request) ? ImageFiles.Load(path, screen, _zoom) : null);
             if (request != _request)
                 return; // The user moved on, or closed the show, while this was loading.
 
